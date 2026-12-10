@@ -1,0 +1,9 @@
+AMES HOUSING MODEL COMPARISON
+=============================================
+
+Selected Model: Lasso Regression
+
+            Model  CV_RMSE_Log  CV_Std_Log     Test_MAE    Test_RMSE  Test_R2
+ Lasso Regression     0.138773    0.032606 16122.656500 25630.860267 0.914353
+ Ridge Regression     0.139847    0.028428 16297.402351 25769.385477 0.913425
+Linear Regression     0.156021    0.027490 14981.420202 22681.990063 0.932927
