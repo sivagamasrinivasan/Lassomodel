@@ -1,51 +1,36 @@
-from pathlib import Path
-
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
+from pydantic import BaseModel, Field
 import pandas as pd
 import numpy as np
 import joblib
 
-app = FastAPI(title="Ames Housing Price Prediction API")
+app = FastAPI(title="Ames House Prediction API")
 
-BASE_DIR = Path(__file__).resolve().parent
-artifact = joblib.load(BASE_DIR / "models" / "best_model.pkl")
-
-model = artifact["model"]
-feature_names = artifact["feature_columns"]
-target_transform = artifact.get("target_transform", "log1p")
+model = joblib.load("models/ames_selected_model.pkl")
 
 
-@app.get("/")
-def home():
-    return {"message": "Ames Housing API is running"}
+class HouseInput(BaseModel):
+    OverallQual: int = Field(ge=1, le=10)
+    GrLivArea: float = Field(gt=0)
+    GarageCars: int = Field(ge=0)
+    TotalBsmtSF: float = Field(ge=0)
+    YearBuilt: int
+    FullBath: int = Field(ge=0)
+    BedroomAbvGr: int = Field(ge=0)
+    TotRmsAbvGrd: int = Field(ge=0)
+    Neighborhood: str
+    KitchenQual: str
+    GarageArea: float = Field(ge=0)
+    LotArea: float = Field(gt=0)
 
 
 @app.post("/predict")
-def predict(data: dict):
-    if not isinstance(data, dict) or not data:
-        raise HTTPException(
-            status_code=400,
-            detail="Request body must be a JSON object of house features",
-        )
+def predict_price(house: HouseInput):
 
-    missing = [col for col in feature_names if col not in data]
-    if missing:
-        raise HTTPException(status_code=400, detail={"missing_features": missing})
+    data = pd.DataFrame([house.model_dump()])
 
-    # Keep JSON null as None so categorical columns stay object, not float NaN.
-    input_df = pd.DataFrame([{col: data[col] for col in feature_names}], columns=feature_names)
+    prediction_log = model.predict(data)[0]
 
-    try:
-        prediction_log = model.predict(input_df)
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"Prediction failed: {exc}") from exc
+    prediction = np.expm1(prediction_log)
 
-    if target_transform == "log1p":
-        prediction = np.expm1(prediction_log[0])
-    else:
-        prediction = prediction_log[0]
-
-    if not np.isfinite(prediction):
-        raise HTTPException(status_code=400, detail="Invalid prediction")
-
-    return {"predicted_price": float(prediction), "currency": "USD"}
+    return {"predicted_price": round(float(prediction), 2)}
