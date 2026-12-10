@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from deployexample import FastAPI
 from pydantic import BaseModel, Field
 import pandas as pd
 import numpy as np

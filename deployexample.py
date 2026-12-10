@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from deployexample import FastAPI, HTTPException
 import pandas as pd
 import numpy as np
 import joblib
